@@ -174,7 +174,7 @@ class File:
 
     def read(self, size=-1):
         """Open file, read ``size`` bytes from it, then close it."""
-        with open(self.path) as f:
+        with open(self.path, encoding="utf-8") as f:
             return f.read(size)
 
     def tokens(self):

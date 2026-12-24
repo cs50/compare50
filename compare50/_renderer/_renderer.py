@@ -103,13 +103,13 @@ def render(pass_to_results, dest):
         # Load static files
         max_id = len(results_per_sub_pair)
         for id, html in executor.map(_RenderTask(dest, max_id, match_js, match_css), enumerate(results_per_sub_pair, 1)):
-            with open(dest / f"match_{id}.html", "w") as f:
+            with open(dest / f"match_{id}.html", "w", encoding="utf-8") as f:
                 f.write(html)
             bar.update()
 
 
     # Create index
-    with open(TEMPLATES / "index.html") as f:
+    with open(TEMPLATES / "index.html", encoding="utf-8") as f:
         index_template = jinja2.Template(
             f.read(), autoescape=jinja2.select_autoescape(enabled_extensions=("html",)))
 
@@ -140,7 +140,7 @@ def render(pass_to_results, dest):
                                            css=index_css,
                                            graph_info=graph_info,
                                            dest=dest.resolve())
-    with open(dest / "index.html", "w") as f:
+    with open(dest / "index.html", "w", encoding="utf-8") as f:
         f.write(rendered_index)
 
     bar.update()
@@ -155,7 +155,7 @@ def fragmentize(file, spans):
 
 
 def read_file(fname):
-    with open(fname) as f:
+    with open(fname, encoding="utf-8") as f:
         return f.read()
 
 
@@ -314,7 +314,7 @@ class _FragmentSlicer:
         self._slicing_marks.discard(0)
 
         # Get file content
-        with open(file.path) as f:
+        with open(file.path, encoding="utf-8") as f:
             content = f.read()
 
         # If there are no slicing marks, return entire file in one fragment
