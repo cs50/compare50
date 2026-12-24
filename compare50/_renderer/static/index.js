@@ -489,7 +489,7 @@ function update_graph() {
 
     SIMULATION.force("link")
         .links(LINK_DATA)
-        .distance(d => 50 - (d.value - min_score) / delta_score * 40);
+        .distance(d => delta_score > 0 ? 50 - (d.value - min_score) / delta_score * 40 : 10);
 }
 
 
