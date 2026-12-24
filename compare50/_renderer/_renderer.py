@@ -122,16 +122,18 @@ def render(pass_to_results, dest):
         max_score = 0
 
     # Generate cluster data
-    subs = set()
+    subs = {}
     graph_info = {"nodes": [], "links": [], "data": {}}
     for i, result in enumerate(ranking_results):
-        graph_info["links"].append({"index":i, "source": str(result.sub_a.path), "target": str(result.sub_b.path), "value": 10 * result.score.score/max_score})
-        subs.add(result.sub_a)
-        subs.add(result.sub_b)
+        graph_info["links"].append({"index":i, "source": str(result.sub_a.name), "target": str(result.sub_b.name), "value": 10 * result.score.score/max_score})
 
-    for sub in subs:
-        graph_info["nodes"].append({"id": str(sub.path)})
-        graph_info["data"][str(sub.path)] = {"is_archive": sub.is_archive}
+        # By name, because a file and a folder with only that file in it are equal, but have different names
+        subs.setdefault(str(result.sub_a.name), result.sub_a)
+        subs.setdefault(str(result.sub_b.name), result.sub_b)
+
+    for name, sub in subs.items():
+        graph_info["nodes"].append({"id": name})
+        graph_info["data"][name] = {"is_archive": sub.is_archive}
 
     index_css = common_css + [read_file(STATIC / "index.css")]
     index_js = [read_file(STATIC / f) for f in ("d3.v7.min.js", "d3-simple-slider.js", "index.js")]
@@ -285,7 +287,7 @@ class _Renderer:
         html_files = self.html_files(submission, file_to_spans, ignored_spans)
         num_chars_matched = sum(f.num_chars_matched for f in html_files)
         num_chars = sum(f.num_chars for f in html_files)
-        return HTMLSubmission(submission.path, html_files, num_chars_matched, num_chars)
+        return HTMLSubmission(submission.name, html_files, num_chars_matched, num_chars)
 
     def data(self, result, html_fragments, ignored_spans):
         fragment_to_spans = {}

@@ -52,6 +52,7 @@ class TestSubmissionFactory(TestCase):
         self.assertEqual(len(subs), 1)
         self.assertEqual(subs[0].path.parent.name, "foo")
         self.assertEqual(subs[0].path.name, "bar")
+        self.assertEqual(subs[0].name, subs[0].path)
 
     def test_preprocessor_is_passed(self):
         preprocessor = lambda tokens: list(tokens) + ["foo"]
@@ -75,6 +76,8 @@ class TestSubmissionFactory(TestCase):
         self.assertEqual(len(subs), 1)
         self.assertEqual(len(list(subs[0].files)), 1)
         self.assertEqual(str(list(subs[0].files)[0].name), "bar.py")
+        self.assertEqual(str(subs[0].path), "foo")
+        self.assertEqual(str(subs[0].name), os.path.join("foo", "bar.py"))
 
     def test_exclude_pattern(self):
         preprocessor = lambda tokens : tokens

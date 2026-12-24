@@ -72,7 +72,7 @@ class SubmissionFactory:
         self.patterns.append(pattern)
 
     def _get(self, path, preprocessor, is_archive=False):
-        path = pathlib.Path(path)
+        name = path = pathlib.Path(path)
 
         # Ask lib50 which file(s) in path should be included
         if path.is_file():
@@ -95,7 +95,8 @@ class SubmissionFactory:
                                 large_files=sorted(large),
                                 undecodable_files=sorted(undecodable),
                                 preprocessor=preprocessor,
-                                is_archive=is_archive)
+                                is_archive=is_archive,
+                                name=name)
 
     def get_all(self, paths, preprocessor, is_archive=False):
         """

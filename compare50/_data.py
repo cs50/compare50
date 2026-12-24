@@ -115,6 +115,8 @@ def _to_path_tuple(fs):
 class Submission:
     """
     :ivar path: the file path of the submission
+    :ivar name: the path that reports show for the submission. The same as ``path``, \
+            except for a single file, where ``path`` is the directory containing it
     :ivar files: list of :class:`compare50.File` objects contained in the submission
     :ivar preprocessor: A function from tokens to tokens that will be run on \
             each file in the submission
@@ -132,6 +134,8 @@ class Submission:
     undecodable_files = attr.ib(factory=tuple, converter=_to_path_tuple, cmp=False, repr=False)
     preprocessor = attr.ib(default=lambda tokens: tokens, cmp=False, repr=False)
     is_archive = attr.ib(default=False, cmp=False)
+    name = attr.ib(default=attr.Factory(lambda self: self.path, takes_self=True),
+                   converter=pathlib.Path, cmp=False, repr=False)
     id = attr.ib(init=False)
 
 
