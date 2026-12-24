@@ -276,14 +276,15 @@ function on_click_node(event, d) {
 
 function get_group_map(links) {
     // create a map from node_id to node
-    let group_map = {};
+    // both maps have no prototype, because a submission can be called constructor or __proto__
+    let group_map = Object.create(null);
     links.forEach(d => {
         group_map[d.source] = null;
         group_map[d.target] = null;
     });
 
     // create a map from node.id to directly connected node.ids
-    let link_map = {};
+    let link_map = Object.create(null);
     links.forEach(d => {
         if (d.source in link_map) {
             link_map[d.source].push(d.target);
