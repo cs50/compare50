@@ -216,6 +216,12 @@ function init_group_button(groups, view_name) {
 
     // init group counter
     let group_index = -1;
+
+    // The first visit to a pass jumps to its first match, and shows the copy below the right pane's position.
+    // Start at the top, so that this does not depend on where the previous pass was scrolled to.
+    if (sorted_groups.length > 0) {
+        document.getElementById(view_name + "right").scrollTop = 0;
+    }
     go_to_adjacent_group(new Event("InitializeHighlights"), 1);
 
     function go_to_adjacent_group(event, direction) {
@@ -385,25 +391,22 @@ function select_view(name) {
 
     let leftScroll = 0;
     let rightScroll = 0;
-    let curView = undefined;
 
     for (let v of views) {
         if (v.style.display === "block") {
-            // TODO: get these by id instead of assuming structure
-            leftScroll = v.children[1].children[0].scrollTop;
-            rightScroll = v.children[1].children[1].scrollTop
+            leftScroll = document.getElementById(v.id + "left").scrollTop;
+            rightScroll = document.getElementById(v.id + "right").scrollTop;
         }
 
         if (v.id === CURRENT_VIEW) {
             v.style.display = "block";
-            curView = v;
         } else {
             v.style.display = "none";
         }
     }
 
-    curView.children[1].children[0].scrollTop = leftScroll;
-    curView.children[1].children[1].scrollTop = rightScroll;
+    document.getElementById(CURRENT_VIEW + "left").scrollTop = leftScroll;
+    document.getElementById(CURRENT_VIEW + "right").scrollTop = rightScroll;
 
     var newurl = window.location.protocol + "//" + window.location.host + window.location.pathname +
         (datum !== DATA[0] ? `?pass=${CURRENT_VIEW}` : "")

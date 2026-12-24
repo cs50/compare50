@@ -75,6 +75,9 @@ function init_graph() {
         slider_start = Math.floor(Math.min(...LINK_DATA.map(d => d.value)))
     }
 
+    // If every score is 10 the slider would run from 10 to 10, and d3 puts the handle of an empty range in the middle
+    slider_start = Math.min(slider_start, 9);
+
     SLIDER = d3
         .sliderBottom()
         .min(slider_start)
@@ -206,8 +209,8 @@ function ticked(links, nodes) {
 
 let DRAG_TARGET = null;
 
-function dragstarted(d) {
-    if (!d3.event.active) SIMULATION.alphaTarget(0.15).restart();
+function dragstarted(event, d) {
+    if (!event.active) SIMULATION.alphaTarget(0.15).restart();
     d.fx = d.x;
     d.fy = d.y;
 
@@ -215,25 +218,24 @@ function dragstarted(d) {
 }
 
 
-function dragged(d) {
-    d.fx = d3.event.x;
-    d.fy = d3.event.y;
+function dragged(event, d) {
+    d.fx = event.x;
+    d.fy = event.y;
 }
 
 
-function dragended(d) {
-    if (!d3.event.active) SIMULATION.alphaTarget(0);
+function dragended(event, d) {
+    if (!event.active) SIMULATION.alphaTarget(0);
     d.fx = null;
     d.fy = null;
 
-    let drag_target = DRAG_TARGET;
     DRAG_TARGET = null;
 
-    on_mouseout_node(drag_target);
+    on_mouseout_node();
 }
 
 
-function on_mouseover_node(d) {
+function on_mouseover_node(event, d) {
     if (DRAG_TARGET !== null) {
       return;
     }
@@ -247,7 +249,7 @@ function on_mouseover_node(d) {
 }
 
 
-function on_mouseout_node(d) {
+function on_mouseout_node() {
     if (DRAG_TARGET !== null) {
         return;
     }
@@ -260,7 +262,7 @@ function on_mouseout_node(d) {
 }
 
 
-function on_click_node(d) {
+function on_click_node(event, d) {
     GRAPH.nodes.forEach(node => {
         node.is_node_selected = node.is_node_focused = node.id === d.id;
         node.is_group_selected = node.is_group_focused = node.group === d.group;
@@ -268,20 +270,21 @@ function on_click_node(d) {
 
     update();
 
-    d3.event.stopPropagation();
+    event.stopPropagation();
 }
 
 
 function get_group_map(links) {
     // create a map from node_id to node
-    let group_map = {};
+    // both maps have no prototype, because a submission can be called constructor or __proto__
+    let group_map = Object.create(null);
     links.forEach(d => {
         group_map[d.source] = null;
         group_map[d.target] = null;
     });
 
     // create a map from node.id to directly connected node.ids
-    let link_map = {};
+    let link_map = Object.create(null);
     links.forEach(d => {
         if (d.source in link_map) {
             link_map[d.source].push(d.target);
@@ -361,7 +364,9 @@ function update_index() {
         new_trs.append("td")
             .attr("class", "sub_name")
             .datum(d => d[field])
-            .html(d => GRAPH.data[d.id].is_archive ? `${ARCHIVE_IMG} ${d.id}` : d.id);
+            .html(d => GRAPH.data[d.id].is_archive ? ARCHIVE_IMG + " " : "")
+            .append("span")
+            .text(d => d.id);
     }
 
     new_trs.append("td")
@@ -371,21 +376,21 @@ function update_index() {
 
 
     new_trs
-        .on("mouseover", link => {
+        .on("mouseover", (event, link) => {
             GRAPH.nodes.forEach(node => {
                 node.is_node_in_splotlight = node.id === link.source.id || node.id === link.target.id;
                 node.is_node_in_background = node.group !== link.source.group;
             });
             update_graph();
         })
-        .on("mouseout", link => {
+        .on("mouseout", () => {
             GRAPH.nodes.forEach(node => {
                 node.is_node_in_splotlight = false;
                 node.is_node_in_background = false;
             })
             update_graph();
        })
-       .on("click", d => window.open(`match_${d.index + 1}.html`));
+       .on("click", (event, d) => window.open(`match_${d.index + 1}.html`));
 
     let group_selected = undefined;
     GRAPH.nodes.forEach(node => group_selected = node.is_group_selected ? node.group : group_selected);
@@ -468,8 +473,10 @@ function update_graph() {
         })
         .attr("stroke-width", d => d.is_node_selected || d.is_node_focused || d.is_group_focused || d.is_node_in_splotlight ? "5px" : "");
 
+    // Not G_NODE.selectAll("rect"), because that includes nodes that are being removed.
+    // Safari drops the data of a removed node, and moving it then throws and stops the graph.
     let all_links = G_LINK.selectAll("line");
-    let all_nodes = G_NODE.selectAll("rect");
+    let all_nodes = nodes.merge(new_nodes);
 
     // don't swap simulation.nodes and simulation.force
     SIMULATION
@@ -483,7 +490,7 @@ function update_graph() {
 
     SIMULATION.force("link")
         .links(LINK_DATA)
-        .distance(d => 50 - (d.value - min_score) / delta_score * 40);
+        .distance(d => delta_score > 0 ? 50 - (d.value - min_score) / delta_score * 40 : 10);
 }
 
 

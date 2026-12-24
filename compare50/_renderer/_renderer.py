@@ -103,13 +103,13 @@ def render(pass_to_results, dest):
         # Load static files
         max_id = len(results_per_sub_pair)
         for id, html in executor.map(_RenderTask(dest, max_id, match_js, match_css), enumerate(results_per_sub_pair, 1)):
-            with open(dest / f"match_{id}.html", "w") as f:
+            with open(dest / f"match_{id}.html", "w", encoding="utf-8") as f:
                 f.write(html)
             bar.update()
 
 
     # Create index
-    with open(TEMPLATES / "index.html") as f:
+    with open(TEMPLATES / "index.html", encoding="utf-8") as f:
         index_template = jinja2.Template(
             f.read(), autoescape=jinja2.select_autoescape(enabled_extensions=("html",)))
 
@@ -122,25 +122,27 @@ def render(pass_to_results, dest):
         max_score = 0
 
     # Generate cluster data
-    subs = set()
+    subs = {}
     graph_info = {"nodes": [], "links": [], "data": {}}
     for i, result in enumerate(ranking_results):
-        graph_info["links"].append({"index":i, "source": str(result.sub_a.path), "target": str(result.sub_b.path), "value": 10 * result.score.score/max_score})
-        subs.add(result.sub_a)
-        subs.add(result.sub_b)
+        graph_info["links"].append({"index":i, "source": str(result.sub_a.name), "target": str(result.sub_b.name), "value": 10 * result.score.score/max_score})
 
-    for sub in subs:
-        graph_info["nodes"].append({"id": str(sub.path)})
-        graph_info["data"][str(sub.path)] = {"is_archive": sub.is_archive}
+        # By name, because a file and a folder with only that file in it are equal, but have different names
+        subs.setdefault(str(result.sub_a.name), result.sub_a)
+        subs.setdefault(str(result.sub_b.name), result.sub_b)
+
+    for name, sub in subs.items():
+        graph_info["nodes"].append({"id": name})
+        graph_info["data"][name] = {"is_archive": sub.is_archive}
 
     index_css = common_css + [read_file(STATIC / "index.css")]
-    index_js = [read_file(STATIC / f) for f in ("d3.v4.min.js", "d3-scale-chromatic.v1.min.js", "d3-simple-slider.js", "index.js")]
+    index_js = [read_file(STATIC / f) for f in ("d3.v7.min.js", "d3-simple-slider.js", "index.js")]
     # Render index
     rendered_index = index_template.render(js=index_js,
                                            css=index_css,
                                            graph_info=graph_info,
                                            dest=dest.resolve())
-    with open(dest / "index.html", "w") as f:
+    with open(dest / "index.html", "w", encoding="utf-8") as f:
         f.write(rendered_index)
 
     bar.update()
@@ -155,7 +157,7 @@ def fragmentize(file, spans):
 
 
 def read_file(fname):
-    with open(fname) as f:
+    with open(fname, encoding="utf-8") as f:
         return f.read()
 
 
@@ -285,7 +287,7 @@ class _Renderer:
         html_files = self.html_files(submission, file_to_spans, ignored_spans)
         num_chars_matched = sum(f.num_chars_matched for f in html_files)
         num_chars = sum(f.num_chars for f in html_files)
-        return HTMLSubmission(submission.path, html_files, num_chars_matched, num_chars)
+        return HTMLSubmission(submission.name, html_files, num_chars_matched, num_chars)
 
     def data(self, result, html_fragments, ignored_spans):
         fragment_to_spans = {}
@@ -314,7 +316,7 @@ class _FragmentSlicer:
         self._slicing_marks.discard(0)
 
         # Get file content
-        with open(file.path) as f:
+        with open(file.path, encoding="utf-8") as f:
             content = f.read()
 
         # If there are no slicing marks, return entire file in one fragment
