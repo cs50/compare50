@@ -469,8 +469,10 @@ function update_graph() {
         })
         .attr("stroke-width", d => d.is_node_selected || d.is_node_focused || d.is_group_focused || d.is_node_in_splotlight ? "5px" : "");
 
+    // Not G_NODE.selectAll("rect"), because that includes nodes that are being removed.
+    // Safari drops the data of a removed node, and moving it then throws and stops the graph.
     let all_links = G_LINK.selectAll("line");
-    let all_nodes = G_NODE.selectAll("rect");
+    let all_nodes = nodes.merge(new_nodes);
 
     // don't swap simulation.nodes and simulation.force
     SIMULATION
