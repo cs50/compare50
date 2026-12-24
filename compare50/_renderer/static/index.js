@@ -206,8 +206,8 @@ function ticked(links, nodes) {
 
 let DRAG_TARGET = null;
 
-function dragstarted(d) {
-    if (!d3.event.active) SIMULATION.alphaTarget(0.15).restart();
+function dragstarted(event, d) {
+    if (!event.active) SIMULATION.alphaTarget(0.15).restart();
     d.fx = d.x;
     d.fy = d.y;
 
@@ -215,25 +215,24 @@ function dragstarted(d) {
 }
 
 
-function dragged(d) {
-    d.fx = d3.event.x;
-    d.fy = d3.event.y;
+function dragged(event, d) {
+    d.fx = event.x;
+    d.fy = event.y;
 }
 
 
-function dragended(d) {
-    if (!d3.event.active) SIMULATION.alphaTarget(0);
+function dragended(event, d) {
+    if (!event.active) SIMULATION.alphaTarget(0);
     d.fx = null;
     d.fy = null;
 
-    let drag_target = DRAG_TARGET;
     DRAG_TARGET = null;
 
-    on_mouseout_node(drag_target);
+    on_mouseout_node();
 }
 
 
-function on_mouseover_node(d) {
+function on_mouseover_node(event, d) {
     if (DRAG_TARGET !== null) {
       return;
     }
@@ -247,7 +246,7 @@ function on_mouseover_node(d) {
 }
 
 
-function on_mouseout_node(d) {
+function on_mouseout_node() {
     if (DRAG_TARGET !== null) {
         return;
     }
@@ -260,7 +259,7 @@ function on_mouseout_node(d) {
 }
 
 
-function on_click_node(d) {
+function on_click_node(event, d) {
     GRAPH.nodes.forEach(node => {
         node.is_node_selected = node.is_node_focused = node.id === d.id;
         node.is_group_selected = node.is_group_focused = node.group === d.group;
@@ -268,7 +267,7 @@ function on_click_node(d) {
 
     update();
 
-    d3.event.stopPropagation();
+    event.stopPropagation();
 }
 
 
@@ -361,7 +360,9 @@ function update_index() {
         new_trs.append("td")
             .attr("class", "sub_name")
             .datum(d => d[field])
-            .html(d => GRAPH.data[d.id].is_archive ? `${ARCHIVE_IMG} ${d.id}` : d.id);
+            .html(d => GRAPH.data[d.id].is_archive ? ARCHIVE_IMG + " " : "")
+            .append("span")
+            .text(d => d.id);
     }
 
     new_trs.append("td")
@@ -371,21 +372,21 @@ function update_index() {
 
 
     new_trs
-        .on("mouseover", link => {
+        .on("mouseover", (event, link) => {
             GRAPH.nodes.forEach(node => {
                 node.is_node_in_splotlight = node.id === link.source.id || node.id === link.target.id;
                 node.is_node_in_background = node.group !== link.source.group;
             });
             update_graph();
         })
-        .on("mouseout", link => {
+        .on("mouseout", () => {
             GRAPH.nodes.forEach(node => {
                 node.is_node_in_splotlight = false;
                 node.is_node_in_background = false;
             })
             update_graph();
        })
-       .on("click", d => window.open(`match_${d.index + 1}.html`));
+       .on("click", (event, d) => window.open(`match_${d.index + 1}.html`));
 
     let group_selected = undefined;
     GRAPH.nodes.forEach(node => group_selected = node.is_group_selected ? node.group : group_selected);

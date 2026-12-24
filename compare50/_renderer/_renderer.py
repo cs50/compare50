@@ -134,7 +134,7 @@ def render(pass_to_results, dest):
         graph_info["data"][str(sub.path)] = {"is_archive": sub.is_archive}
 
     index_css = common_css + [read_file(STATIC / "index.css")]
-    index_js = [read_file(STATIC / f) for f in ("d3.v4.min.js", "d3-scale-chromatic.v1.min.js", "d3-simple-slider.js", "index.js")]
+    index_js = [read_file(STATIC / f) for f in ("d3.v7.min.js", "d3-simple-slider.js", "index.js")]
     # Render index
     rendered_index = index_template.render(js=index_js,
                                            css=index_css,
