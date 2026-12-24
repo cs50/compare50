@@ -75,6 +75,9 @@ function init_graph() {
         slider_start = Math.floor(Math.min(...LINK_DATA.map(d => d.value)))
     }
 
+    // If every score is 10 the slider would run from 10 to 10, and d3 puts the handle of an empty range in the middle
+    slider_start = Math.min(slider_start, 9);
+
     SLIDER = d3
         .sliderBottom()
         .min(slider_start)
