@@ -1,5 +1,6 @@
 import abc
 import collections
+import hashlib
 import itertools
 import math
 import sys
@@ -196,8 +197,12 @@ class Index(abc.ABC):
         return zip(*iters)
 
     def hashes(self, tokens):
-        """Hash each contiguous sequence of k tokens in ``tokens``."""
-        return (hash("".join(kgram)) for kgram in self.kgrams(t.val for t in tokens))
+        """
+        Hash each contiguous sequence of k tokens in ``tokens``. Files are indexed in separate
+        processes, so hashes must not depend on the process, as those of the builtin ``hash`` do.
+        """
+        return (int.from_bytes(hashlib.blake2b("".join(kgram).encode(), digest_size=8).digest(), "big")
+                for kgram in self.kgrams(t.val for t in tokens))
 
     @abc.abstractmethod
     def compare(self, other):
