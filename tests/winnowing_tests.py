@@ -1,6 +1,7 @@
 import unittest
 import tempfile
 import os
+import subprocess
 import sys
 
 import compare50.comparators._winnowing as winnowing
@@ -15,6 +16,19 @@ class TestCase(unittest.TestCase):
     def tearDown(self):
         self.working_directory.cleanup()
         os.chdir(self._wd)
+
+class TestHashes(TestCase):
+    def test_same_across_processes(self):
+        script = "from types import SimpleNamespace as Token\n"\
+                 "from compare50.comparators._winnowing import CompareIndex\n"\
+                 "print(list(CompareIndex(k=2).hashes([Token(val=val) for val in ('foo', 'bar', 'baz')])))\n"
+
+        # Simulate processes that were spawned, each of which gets its own seed
+        outputs = {subprocess.run([sys.executable, "-c", script],
+                                  env={**os.environ, "PYTHONHASHSEED": seed},
+                                  check=True, stdout=subprocess.PIPE).stdout
+                   for seed in ("1", "2")}
+        self.assertEqual(len(outputs), 1)
 
 class TestCompareIndexIgnoreTokens(TestCase):
     def setUp(self):
