@@ -40,14 +40,11 @@ class Winnowing(Comparator):
 
         bar = _api.get_progress_bar()
         bar.reset(total=math.ceil((len(submission_files) + len(archive_files) + len(ignored_files)) / 0.9))
-        frequency_map = collections.Counter()
         with _api.Executor() as executor:
             
             # Subs and archive subs
             for index, files in ((submission_index, submission_files), (archive_index, archive_files)):
                 for idx in executor.map(self._index_file(ScoreIndex, (self.k, self.t)), files):
-                    for hash_ in idx.keys():
-                        frequency_map[hash_] += 1
                     index.include_all(idx)
                     bar.update()
             
@@ -62,8 +59,9 @@ class Winnowing(Comparator):
         # Add submissions to archive (the Index we're going to compare against)
         archive_index.include_all(submission_index)
 
+        # Weigh each fingerprint by how many submissions (not files) contain it
         N = len(submissions) + len(archive_submissions)
-        return submission_index.compare(archive_index, score=lambda h: 1 + math.log(N / (1 + frequency_map[h])))
+        return submission_index.compare(archive_index, score=lambda h: 1 + math.log(N / (1 + len(archive_index[h]))))
 
     def compare(self, scores, ignored_files):
 
@@ -162,6 +160,9 @@ class Index(abc.ABC):
     def __init__(self, k):
         self.k = k
         self._index = collections.defaultdict(set)
+
+    def __getitem__(self, hash):
+        return self._index[hash]
 
     def keys(self):
         return self._index.keys()

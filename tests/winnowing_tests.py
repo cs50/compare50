@@ -3,8 +3,10 @@ import tempfile
 import os
 import sys
 
+import compare50._api as api
 import compare50.comparators._winnowing as winnowing
 import compare50._data as data
+import compare50.preprocessors as preprocessors
 
 class TestCase(unittest.TestCase):
     def setUp(self):
@@ -56,6 +58,46 @@ class TestCompareIndexIgnoreTokens(TestCase):
 
         self.assertEqual(len(relevant_token_lists), 1)
         self.assertEqual(relevant_token_lists[0], expected_tokens)
+
+
+class TestScore(TestCase):
+    def setUp(self):
+        super().setUp()
+        api.progress_bar(disable=True)
+
+    def score(self, *submissions, archive=()):
+        """Score submissions, each a list of files' contents."""
+        def create(name, contents):
+            os.mkdir(name)
+            files = []
+            for i, content in enumerate(contents):
+                files.append(f"{i}.txt")
+                with open(os.path.join(name, files[-1]), "w") as f:
+                    f.write(content)
+            return data.Submission(name, files, preprocessor=preprocessors.split_on_whitespace)
+
+        submissions = [create(f"submission{i}", contents) for i, contents in enumerate(submissions)]
+        archive = [create(f"archive{i}", contents) for i, contents in enumerate(archive)]
+        return winnowing.Winnowing(k=2, t=3).score(submissions, archive, [])
+
+    def test_repeated_content_within_submission(self):
+        content = "foo bar baz qux quux corge"
+        once, = self.score([content], [content])
+        self.assertGreater(once.score, 0)
+
+        for copies in range(2, 6):
+            with self.subTest(copies=copies), tempfile.TemporaryDirectory() as dir:
+                os.chdir(dir)
+                try:
+                    repeated, = self.score([content] * copies, [content] * copies)
+                finally:
+                    os.chdir(self.working_directory.name)
+                self.assertAlmostEqual(repeated.score, once.score)
+
+    def test_repeated_content_matches_archive(self):
+        content = "foo bar baz qux quux corge"
+        score, = self.score([content] * 4, archive=[[content] * 4])
+        self.assertGreater(score.score, 0)
 
 
 if __name__ == "__main__":
